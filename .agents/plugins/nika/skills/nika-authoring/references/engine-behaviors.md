@@ -2,8 +2,9 @@
 
 Read this reference for the matching task; return to [the skill](../SKILL.md) for scope and completion.
 
-Each was measured on 0.125.0 with `nika check`, and with runs where a
-run is named. Design around them; none is a defect of your file.
+Each was measured with `nika check`, and with runs where a run is named:
+on 0.125.0, except "An assert beside a write", measured on this release's
+binary. Design around them; none is a defect of your file.
 
 ## A secret's taint reaches every value of the call
 
@@ -173,20 +174,38 @@ as `mock(echo) · <the prompt>`; a typed answer takes the first `enum` value,
 
 ## Resume
 
-`nika run <file> --resume <trace>` skips the tasks the trace settled. A trace
+`nika run <file> --resume <trace>` skips the tasks the trace settled. It gives
+again every `--var` the first run was given: the trace keeps where each input
+came from, never its value, and a resume that leaves one out is refused before
+anything runs (exit 3), naming it. An input given again with another value
+proceeds, and the tasks that read it run again. A trace
 with no resume keys (measured on a run whose only task failed) says it
 « carries no resume keys » and is « running everything live »: every task
-runs again, effects included. Read that line before resuming a run that wrote or
-sent something.
+runs again, effects included. A task whose value carries bytes (a `nika:read`
+with `binary: true`, or any task that hands such an object on) runs again on a
+resume, effects and cost included: the trace keeps the length and digest of
+those bytes, and the resume says how many records « hold bytes by length and
+digest ». Read those lines before resuming a run that wrote or sent something.
 
-## Two hints that cannot both clear
+## An assert beside a write
 
 When a model answer feeds a `nika:jq` or `nika:decide` law and the job
 writes, check raises `unproven-law` until the law is proved on a hand-known
-fixture with a `nika:assert` (`13-extract-then-law`). That assert then raises
-`assert-quarantine`, which fires for any `nika:assert` in a workflow that
-writes, wherever it sits. On 0.125.0 the two cannot both clear. It is a
-known engine limit, not a defect in the file: clear `unproven-law`, which
-blocks `paid_ready`, and read `assert-quarantine` as advice, since it blocks
-neither `clean` nor `paid_ready` (a red assert moves the run's writes to
-`.nika/quarantine/<trace>/`). Name it once in the hand-over and stop there.
+fixture with a `nika:assert` (`13-extract-then-law`). A red assert fails the
+run, and a failed run moves each file a `nika:write` or `nika:edit` task
+created into `.nika/quarantine/<run>/`; a file that existed before the run
+stays in place, its prior bytes kept under `originals/`. So
+`assert-quarantine` names, on each assert, the writers that can still write
+while it fails, and the gate that clears each one:
+
+- `after: { <assert>: success }` stops the writer before it writes, and
+  `after: { <assert>: terminal }` keeps its file from a red run;
+- a writer that records the failure (it reads `tasks.<assert>.error`, or a
+  task that does) is offered `after: { <assert>: failure }` only: a passing
+  assert cancels it, so `success` would leave it nothing to run on.
+
+A writer the assert waits for is not listed: one it reads, through `with:`
+or a `group.<name>` read, or one it is ordered after with `after:`, directly
+or through other tasks. When the assert gates every write it can stop, the
+hint is silent: with the law proved and each write gated, the file reaches
+zero hints. The hint is advice and blocks neither `clean` nor `paid_ready`.

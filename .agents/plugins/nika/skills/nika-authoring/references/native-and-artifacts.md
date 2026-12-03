@@ -27,9 +27,10 @@ otherwise, in this order:
 6. **Order only when no data flows.** `after:` is pure sequencing; if
    data flows the `with:` binding already IS the edge. Never both.
 7. **Bound the spend where it is spent.** Every `infer:` carries
-   `max_tokens`; every `agent:` carries `max_turns` and
-   `max_tokens_total`. A ceiling the checker can compute beats a cap
-   someone has to remember to pass.
+   `max_tokens`; every `agent:` carries `max_tokens_total`, and
+   `max_turns` unless it runs on a seat other than `claude-code`, which
+   refuses it. A ceiling the checker can compute beats a cap someone has
+   to remember to pass.
 8. **Reconcile the boundary with the body and intended effects.**
    `nika check <file> --infer-permits` proposes grants; review them
    against the authorized scope before applying them. Expect a
@@ -199,8 +200,10 @@ the human at handoff, not to expect a green.
   and `nika check` own the accepted spellings (`NIKA-DAG-005` otherwise).
 - Models are `provider/name` (`ollama/llama3.2:3b` local ·
   `mock/echo` simulated inference).
-- Timeouts are quoted Go-durations (`timeout: "7m"`) — give local
-  providers ≥300s: thinking models routinely think past 30s.
+- Timeouts are quoted Go-durations (`timeout: "90s"`). A model call
+  gets 600s when its task states none, local or cloud. A `timeout:`
+  under 600s cuts it sooner; one above helps only a provider that sends
+  bytes while the model works, a silent connection is closed at 600s.
 - Determinism is declared, not hoped: `run:` carries `entropy:`
   (`ambient` — the default when `run:` is absent — · `none` ·
   `{ seeded: <n> }`) and `clock:` (`system` · `virtual`). A
