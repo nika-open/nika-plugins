@@ -218,9 +218,9 @@ out with a pool and a ceiling per item.
 
 `for_each.max_items` refuses a longer collection before its first item, and
 `nika.yaml` `ceiling:` or `--max-cost-usd` caps the run. In a job that
-writes, every `nika:assert` carries the advisory `assert-quarantine` hint
-(see « Two hints that cannot both clear » in
-[engine behaviors](engine-behaviors.md)).
+writes, the advisory `assert-quarantine` hint names each writer a red
+`nika:assert` does not stop, and the gate that clears it (see « An assert
+beside a write » in [engine behaviors](engine-behaviors.md)).
 
 ### Run report
 
@@ -353,7 +353,7 @@ report carries `degraded: true` and the run exits 0. Three limits:
 ### The always-run report
 
 A failed run moves every file its writers created during that run to
-`.nika/quarantine/<trace>/`, whatever failed: a red `nika:assert`, a dead
+`.nika/quarantine/<run>/`, whatever failed: a red `nika:assert`, a dead
 source, a refused call. A file that existed before the run never moves. The
 exception is a writer admitted by an `after:` edge on `failure`, `terminal`
 or `unwind`: its file is the point of that path and stays. So the report's
@@ -455,7 +455,8 @@ it now runs without asking. Around the rule:
   person instead of sending it.
 - Never answer a gate for the person and never pass `--answer` on your own
   initiative. A paused run is shown to the person with its question, and
-  resumed only with their answer: `--resume <trace> --answer <task>=<answer>`.
+  resumed only with their answer: `--resume <trace> --answer <task>=<answer>`,
+  with every `--var` the first run was given.
 
 How check counts a gate, measured on 0.125.0:
 
@@ -639,8 +640,8 @@ shows text a feed chose; it is displayed to the person, never executed.
 
 Secret taint, the expression subset, field and tool limits, binary
 downloads, the stale file a skipped write leaves, what mock answers, resume
-and two hints that cannot both clear: each was measured on 0.125.0 and
-lives in [engine behaviors](engine-behaviors.md). Read it before you design
+and which writes an assert leaves behind: each lives in
+[engine behaviors](engine-behaviors.md). Read it before you design
 around a refusal; none of them is a defect of your file.
 
 ## Before handing over: the thin-workflow checklist
@@ -654,7 +655,8 @@ apply:
 - [ ] Every external value (a file, a page, an API answer, a model answer that
       is data) is validated before an effect or a model uses it.
 - [ ] Every `infer:` has `max_tokens:`, and `schema:` when its output is data.
-      Every `agent:` has `max_turns:` and `max_tokens_total:`.
+      Every `agent:` has `max_tokens_total:`, and `max_turns:` unless it runs
+      on a seat other than `claude-code`, which refuses it.
 - [ ] A quiet run spends nothing: `when:` on `size(...) > 0` before paid work.
 - [ ] A repeated job keeps state and reports only what is new (a fetching
       job offers it, since it brings the gate).
