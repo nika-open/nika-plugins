@@ -27,7 +27,7 @@
   <br>
   <a href="https://scorecard.dev/viewer/?uri=github.com/nika-open/nika-plugins"><img src="https://api.scorecard.dev/projects/github.com/nika-open/nika-plugins/badge" alt="OpenSSF Scorecard"></a>
   <a href="https://archive.softwareheritage.org/browse/origin/?origin_url=https://github.com/nika-open/nika-plugins"><img src="https://archive.softwareheritage.org/badge/origin/https://github.com/nika-open/nika-plugins/" alt="Archived by Software Heritage"></a>
-  <a href="https://skills.sh/supernovae-st/nika-plugins"><img src="https://skills.sh/b/supernovae-st/nika-plugins" alt="skills.sh listing"></a>
+  <a href="https://skills.sh/nika-open/nika-plugins"><img src="https://skills.sh/b/nika-open/nika-plugins" alt="skills.sh listing"></a>
 </p>
 
 <!-- Engine clips load from nika-open/nika at main (media/), where they are
@@ -275,7 +275,7 @@ npx skills add nika-open/nika-plugins
 This installs the delegation skill, written for Hermes: it hands repeatable
 work to Nika through the agent's terminal, from finding or writing the
 `.nika` file to checking it and reading the run's evidence. It is listed on
-[skills.sh](https://skills.sh/supernovae-st/nika-plugins). Hermes also takes
+[skills.sh](https://skills.sh/nika-open/nika-plugins). Hermes also takes
 it with `hermes skills tap add nika-open/nika-plugins`, and
 `nika wire hermes` adds the oracle.
 
@@ -491,7 +491,7 @@ that file):
 | **Kimi Code** | a stream-json run calls `mcp__nika__nika_canon`: the oracle loaded and answered ([details](integrations/kimi-code/)) |
 | **opencode** | `opencode mcp list` answers `✓ nika connected` ([details](integrations/opencode/)) |
 | **Copilot CLI** | `copilot mcp get nika` answers · a headless `copilot -p` run calls the oracle |
-| **Hermes · skills.sh** | the skill is listed live on [skills.sh](https://skills.sh/supernovae-st/nika-plugins) |
+| **Hermes · skills.sh** | the skill is listed live on [skills.sh](https://skills.sh/nika-open/nika-plugins) |
 | **Any MCP client** | the oracle, built into a container, answers `initialize` and `tools/list` on every CI run ([integrations/mcp](integrations/mcp/)) |
 
 <sub>Also listed on
