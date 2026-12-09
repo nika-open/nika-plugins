@@ -32,8 +32,8 @@ tool names against the live binary instead); local-first examples; the words
 > Agents meet it through the surfaces they already read: `AGENTS.md` and a
 > repo skill (`nika init`), a read-only MCP oracle (`nika mcp`), and a
 > GitHub Action that posts the plan with receipts on every PR. Local-first:
-> the mock and Ollama paths need no API key. Engine AGPL-3.0-or-later ·
-> spec and SDK Apache-2.0.
+> the mock and Ollama paths need no API key. The engine, the spec
+> and the SDK are Apache-2.0.
 
 ## Per-surface first lines (when the form asks "what is this?")
 

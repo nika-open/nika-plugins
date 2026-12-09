@@ -60,7 +60,7 @@ terms, not because it is the way in.
 > file: audited before it runs, cost-capped while it runs, hash-chain
 > traced after.
 >
-> Nika is an open-source (AGPL) Rust engine. It is not a coding agent and
+> Nika is an open-source (Apache-2.0) Rust engine. It is not a coding agent and
 > does not overlap OpenClaude's job — it takes the chore that comes back
 > every week (digest, triage, release notes, an ETL pass) out of the chat
 > loop and into a file you can audit, budget and replay. The skill's

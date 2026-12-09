@@ -20,10 +20,10 @@ tools_required:
 # Nika Workflow
 
 Use [Nika](https://nika.sh) through the host's Bash tool to capture repeatable
-AI work in a `*.nika` artifact. Nika is an AGPL-3.0-or-later workflow engine;
-this MIT-licensed skill teaches the public Nika 0.124 compile door. The host owns the
-user's intent and authorization. A check gives evidence; engine and host gates
-still control execution.
+AI work in a `*.nika` artifact. Nika is under Apache-2.0 from 0.127.0; earlier
+versions stay under AGPL-3.0-or-later. This MIT-licensed skill teaches the public
+Nika 0.124 compile door. The host owns the user's intent and authorization. A
+check gives evidence; engine and host gates still control execution.
 
 ## Scope and discovery
 

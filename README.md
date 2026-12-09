@@ -23,7 +23,7 @@
   <a href="https://github.com/nika-open/nika-plugins/actions/workflows/gate.yml"><img src="https://github.com/nika-open/nika-plugins/actions/workflows/gate.yml/badge.svg" alt="gate status"></a>
   <a href="https://github.com/nika-open/nika/releases/latest"><img src="https://img.shields.io/github/v/release/nika-open/nika?label=engine" alt="Engine release"></a>
   <a href="https://docs.nika.sh"><img src="https://img.shields.io/badge/docs-docs.nika.sh-2650ff.svg" alt="Documentation"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue.svg" alt="AGPL-3.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="Apache-2.0"></a>
   <br>
   <a href="https://scorecard.dev/viewer/?uri=github.com/nika-open/nika-plugins"><img src="https://api.scorecard.dev/projects/github.com/nika-open/nika-plugins/badge" alt="OpenSSF Scorecard"></a>
   <a href="https://archive.softwareheritage.org/browse/origin/?origin_url=https://github.com/nika-open/nika-plugins"><img src="https://archive.softwareheritage.org/badge/origin/https://github.com/nika-open/nika-plugins/" alt="Archived by Software Heritage"></a>
@@ -52,7 +52,7 @@ anything runs, `nika check` shows what the workflow will do, which models
 and tools it uses, what it is allowed to touch and what it can cost,
 without calling a model. You run it when you decide, with the model you
 choose, local or cloud, and every run leaves a tamper-evident record you
-can verify. One Rust binary, local-first, open source (AGPL-3.0).
+can verify. One Rust binary, local-first, open source (Apache-2.0).
 
 | 1 · Say it | 2 · Check it | 3 · Run it | 4 · Prove it |
 |:---:|:---:|:---:|:---:|
@@ -766,7 +766,8 @@ not here.
 ## License
 
 The mirrored plugin bundle carries the engine's license,
-[AGPL-3.0-or-later](LICENSE). Most files written here, such as the client notes
+[Apache-2.0](LICENSE): Nika is under Apache-2.0 from 0.127.0; earlier versions
+stay under AGPL-3.0-or-later. Most files written here, such as the client notes
 and the gate scripts, carry an `SPDX-License-Identifier: Apache-2.0` header,
 and the two agent skills written here (for Hermes and OpenClaude) are MIT, as
 their frontmatter says.
