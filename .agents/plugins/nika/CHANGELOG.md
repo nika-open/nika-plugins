@@ -81,7 +81,8 @@ self-audit. The kit teaches « approve once, then let it run », stated once
 in the job anatomy and linked from every other page: a gate only where
 `nika check` requires one, before a send or before an effect that cannot
 be undone, cost bounded by an assertion and the ceiling, and a scheduled
-workflow that keeps a gate is said to pause at every fire. A craft addition
+workflow that keeps a gate is said to pause at every fire unless the person
+kept their yes. A craft addition
 that would bring a gate (a new read grant or a new program in a job that
 fetches or calls an MCP tool) is offered, not added. `/nika:ideas` reads the project and proposes
 five workflows; `/nika:capture` turns the conversation's recent work into
@@ -157,6 +158,32 @@ that answered it, that a resume which failed before the gate answered
 nothing and passes the pause on to the run resumed from it, and that
 `nika trace rm` refuses without `--force` to remove that failed run once
 the pause is answered through it.
+
+An image from the Antigravity seat now has a recipe that was run live. The
+seats-and-images page says what nine renders measured: the session sends no
+image bytes, the file is a JPEG in the session's brain folder, the image
+subagent never retries a capacity error and its quota is not in `agy usage`,
+a seat turn that did not run needs `retry.on_codes`, and permits take no `~`.
+Its workflow returns the path or the generator's error under a `schema:`,
+refuses a file older than the run and copies the bytes with `nika:read` and
+`nika:write`. A table now says which seat draws fastest. Codex sends the
+image bytes, so `images.save` keeps them, and four of four images took 23 s
+to 34 s with `openai/gpt-6-luna` at effort `low`. Antigravity's agent turn is
+fastest on `gemini-4-hydrogen`. Claude Code draws no raster image.
+
+The Antigravity recipe is now `agent.images.save` with a `.jpg` path: on a
+build after 0.126.1, Nika reads the image from the session's own folder once
+the turn has ended, so the path schema, the read grant on the brain folder,
+the freshness check and the copy through `nika:read` and `nika:write` are
+gone. Nika accepts a PNG, JPEG or WebP there, and the nine live renders were
+JPEGs, prompts that asked for a PNG included. The recipe's
+`max_tokens_total` is 200,000, because the seat reports the cached context
+it reads as input. A fifth image delivered to a save fails `NIKA-AGENT-007`
+on every seat.
+
+## 0.127.0 — 2026-12-09
+
+Lockstep on the engine wave.
 
 ## 0.126.1 — 2026-12-03
 

@@ -73,13 +73,15 @@ outputs:
   object matching `schema:`). Each image is
   `{ index, path, sha256, size_bytes, mime_type, width, height }`, in delivery
   order; `path` is `null` without `save:`.
-- **This session's bytes only.** An image counts when its bytes arrived on
-  this task's own session. A path the application reports (its shared
-  generated-images folder) is never opened, listed or saved.
+- **This session's images only.** An image counts when its bytes arrived on
+  this task's own session or, on `antigravity`, when Nika read it from that
+  session's own folder (below). A path the application reports (Codex's
+  shared generated-images folder) is never opened, listed or saved.
 - **The `-n` naming and the four-image limit.** The first image lands at the
   `save:` path, image *n* (2 to 4) at the path with `-n` before the extension
   (`banner.png`, `banner-2.png` … `banner-4.png`). A fifth image fails the task
-  before any file is written.
+  `NIKA-AGENT-007` before any file is written, on every seat. Without `save:`
+  there is no such count.
 - **The permits judgment.** Every one of the four paths is judged against
   `permits.fs.write` before any byte is written. An exact-file grant holds the
   first image only: check refuses it `NIKA-SEC-004`, naming `banner-2.png`.
@@ -108,6 +110,32 @@ outputs:
 Both expose `images[n].path`, so the steps after them do not change when the
 source does. Choosing a seat is still the effect-widening change above.
 
+### Which seat draws fastest
+
+Measured on 3 December 2026 on `nika 0.126.1 (de53dacf1)`:
+
+| Seat | Who draws | Model for the agent turn | One image (task time) | What comes back |
+|---|---|---|---|---|
+| `codex` | Codex's image tool (`gpt-image-2`) | `openai/gpt-6-luna`, effort `low` | 23 s to 34 s, four of four delivered | PNG bytes on the session, so `images.save` works |
+| `antigravity` | the `image-generator` subagent, which calls `generate_image` | `gemini/gemini-4-hydrogen`, effort `low` | 42 s to 209 s over nine renders on `gemini-4-neon` | no bytes on the session: a JPEG in the session's folder, which Nika reads for `images.save` with a `.jpg` path (next section) |
+| `claude-code` | nobody: Claude Code has no raster image tool | | | |
+
+The agent turn around the render is overhead. Give it the fastest model the
+seat offers, effort `low`, and a prompt that asks for exactly one tool call
+and a one-sentence reply.
+
+- **Model names.** `nika check` does not list a seat's models. The seat names
+  them in its `session/new` answer, and the trace's `access_selection` records
+  the one it confirmed. On Antigravity, a one-word turn took 4.5 s to 5.4 s on
+  `gemini-4-hydrogen` and 11 s to 25 s on `gemini-4-neon`. A draw refused on
+  quota took 14 s to 17 s on hydrogen and 38 s on neon.
+- **Codex size.** Codex picks the size: 1536×1024 by default, and 1254×1254
+  when the prompt asks for a square.
+- **Two at once.** Two Codex images under `for_each` with `max_parallel: 2`
+  took 65 s, against 23 s to 34 s for one alone. Both sessions ran at once,
+  and the second image still did not come sooner. Running two in parallel
+  saved no time in that run.
+
 ## What runs under `--model mock/echo`, and what needs the seat
 
 Measured on 0.125.0 with `nika check` only (no run, no seat session; check
@@ -135,3 +163,101 @@ Rehearse around it: put the steps after the image in a workflow that takes the
 image path as an input, and feed it an image from `nika:image_generate` with
 `provider: mock` or a committed PNG. Everything else under `--model mock/echo`
 stays real: tools, writes and fetches.
+
+## Antigravity: Nika reads the image from the session's folder
+
+The `antigravity` seat (after v0.126.1: check that `nika run --help` lists it
+among the seats) draws with Antigravity's own `image-generator` subagent. Its
+ACP session carries no image bytes: Antigravity writes the file in a folder
+that holds that session's files alone. For a task that declares `images:`,
+a build that reads that folder (after v0.126.1) takes the image from there
+once the turn has ended, so `agent.images.save` works with a `.jpg` path
+(spec 02 §Harness images). On v0.126.1 the session delivers nothing and a
+`save:` fails `NIKA-AGENT-007`. Nika accepts a PNG, JPEG or WebP; measured
+on Antigravity CLI 1.5.22, nine live renders, 3 December 2026:
+
+- **Where the file lands.** `~/.gemini/antigravity-cli/brain/<session id>/`
+  as `<name>_<epoch ms>.jpg`. The folder is the ACP session id, the parent
+  session's even when the subagent drew. The bytes are JPEG whatever the
+  prompt asks (nine of nine), so declare a `.jpg` path: a JPEG under `.png`
+  fails `NIKA-INFER-006` before any write, and the bytes are never
+  converted. Sizes: 1024×1024 for 1:1, 1376×768 for 16:9, 1200×896 for 4:3,
+  896×1200 for 3:4. The image builtins read PNG only, so `nika:image_fx` and
+  `nika:image_compose` refuse a render (`NIKA-BUILTIN-IMAGE_FX-003`).
+- **Model and effort.** `model: gemini/gemini-4-neon` and
+  `run.reasoning.effort: low` are confirmed by the session. They govern the
+  agent you prompt, not the `image-generator` subagent, which runs its own
+  model.
+- **Time.** 42 s to 209 s per `draw`, median 62 s; about 20 s of it is the
+  two agent turns around the render. The render alone took from 11 s to
+  168 s, and two concurrent sessions did not run faster than one.
+- **Tokens.** The seat reports the cached context it reads as input tokens,
+  so a draw reports far more input than its prompt holds: the recipe's
+  `max_tokens_total` is 200,000.
+- **Capacity errors.** `generate_image` answered `HTTP 503 … No capacity
+  available` on 3 of 9 calls. The subagent never retries one, and the turn
+  still ends `end_turn` with tokens counted, so the seat's no-token rule does
+  not catch it: no image is written, and a `save:` fails `NIKA-AGENT-007`.
+- **Quota.** The image model has its own quota, which `agy usage` does not
+  show. Once spent, `generate_image` answers `HTTP 429 RESOURCE_EXHAUSTED …
+  Your quota will reset after 4h21m` (measured after about a dozen renders in
+  one afternoon): retrying it in the session only burns minutes.
+- **Retry.** A turn the seat did not run fails `NIKA-INFER-001` with
+  `retry_offered: false`: a plain `retry:` does not replay it, and
+  `retry.on_codes` must name it.
+
+The recipe: the agent retries a capacity error inside its session, and Nika
+reads the image from the session's folder after the turn and writes it at
+the `save:` path. The folder read needs no `fs.read` grant and consults
+none; the save writes inside `permits.fs.write`. Checked clean under
+`--native-strict` on a build with the seat; the folder read itself ships
+after v0.126.1.
+
+```yaml
+nika: antigravity-image
+inputs:
+  prompt: { type: string, required: true }
+model: gemini/gemini-4-neon
+run:
+  access: { via: antigravity, protocol: acp }
+  reasoning: { effort: low }
+permits:
+  fs:
+    write: ["./out/**"]
+tasks:
+  draw:
+    retry:
+      max_attempts: 3
+      backoff_strategy: exponential
+      backoff_ms: 15000
+      jitter: true
+      on_codes: [NIKA-INFER-001]
+    agent:
+      prompt: |
+        Generate exactly one image with your image-generator subagent: ${{ inputs.prompt }}
+        If the generator reports a capacity, overload or 503 error, wait about
+        10 seconds and call it again: at most 3 generator calls in total.
+        Stop at once on a quota or 429 error, and at any other error.
+        Do not copy, convert or move the file, and run no command.
+        Reply in one sentence: the image you made, or the generator's last error.
+      max_tokens_total: 200000
+      images:
+        save: "./out/image.jpg"
+outputs:
+  image: ${{ tasks.draw.output.images[0] }}
+  note: ${{ tasks.draw.output.message }}
+```
+
+- Only a file new in the folder since just before the prompt, whole and at
+  most 6 MiB, is an image. The read fails closed: a turn that did not run, a
+  session id that is not one plain path component, a folder behind a
+  symbolic link (a `.gemini` kept as a dotfiles link included) or one of
+  more than 512 entries reads nothing, and a `save:` then fails
+  `NIKA-AGENT-007` with the reason. The usage guide's « Images on the
+  Antigravity seat » states the whole rule.
+- Each attempt journals one `agent_image_folder_read` frame before its
+  images: whether the folder was read or why not, and its counts.
+- A refusal by the generator leaves no new file: the save fails
+  `NIKA-AGENT-007` and nothing is written. Only `NIKA-INFER-001` opens a new
+  session.
+- No mock rehearsal: rehearse the steps after `draw` on a committed JPEG.
