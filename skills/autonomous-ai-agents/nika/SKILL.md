@@ -19,11 +19,11 @@ metadata:
 # Nika Skill
 
 Use [Nika](https://nika.sh) through the Hermes `terminal` tool to capture repeatable
-AI work in checked `*.nika` files. Nika is an AGPL-3.0-or-later workflow engine;
-this MIT-licensed skill teaches the Hermes handoff to public Nika 0.124
-(`nika compile`). Hermes
-owns the user's intent and authorization; Nika checks the file, admits execution
-under its boundaries, and produces outputs and evidence when execution records them.
+AI work in checked `*.nika` files. Nika is under Apache-2.0 from 0.127.0; earlier
+versions stay under AGPL-3.0-or-later. This MIT-licensed skill teaches the Hermes
+handoff to public Nika 0.124 (`nika compile`). Hermes owns the user's intent and
+authorization; Nika checks the file, admits execution under its boundaries, and
+produces outputs and evidence when execution records them.
 
 ## When to Use
 
