@@ -2,7 +2,7 @@
   "mirror_version": 1,
   "comment": "The kit's drift contract. Two classes: engine-mirror files are byte-identical projections of nika-open/nika (pinned by sha256 at the engine SHA they were proven against — a pin mismatch is corruption, an upstream move is a re-sync alert, never the same signal); kit-native files are owned here and proven against the latest released binary instead.",
   "engine_repo": "nika-open/nika",
-  "synced_at_engine_sha": "39f48250ef65fb105356d9b154570bd1f30886ca",
+  "synced_at_engine_sha": "bc46c826be6693797ff37efd39dbbb75be76e9ba",
   "entries": [
     {
       "class": "engine-mirror",
@@ -12,12 +12,12 @@
     {
       "class": "engine-mirror",
       "path": ".agents/plugins/nika/.claude-plugin/plugin.json",
-      "sha256": "92a7767457bccd2a8638fd74bc4768591fc06f030a6e0b5bcbb3640df01a1e53"
+      "sha256": "7b85e665a5dd0c1914bac04bcba9bbb6f9f9562838b24eaefd749d69a5db5f84"
     },
     {
       "class": "engine-mirror",
       "path": ".agents/plugins/nika/.codex-plugin/plugin.json",
-      "sha256": "c0e176e405c9995c474185677507733835801abaa0e946a0b13936f2dbfe2ef4"
+      "sha256": "24f3884e04fb9ab85073a8f2acd8be926547922e9f077ee3c11e6a1a715399f1"
     },
     {
       "class": "engine-mirror",
@@ -82,7 +82,7 @@
     {
       "class": "engine-mirror",
       "path": ".agents/plugins/nika/.cursor-plugin/plugin.json",
-      "sha256": "0fa4bbbcd8bd4848d6ecdbdb2dfe2efeb5daf9a6b367c85acafdb339bc54bd38"
+      "sha256": "f6798be1482f6af1b5b0848575c157ed58c9fe4876005ee6ecda6d87d3e80837"
     },
     {
       "class": "engine-mirror",
@@ -117,7 +117,7 @@
     {
       "class": "engine-mirror",
       "path": ".agents/plugins/nika/CHANGELOG.md",
-      "sha256": "fd3659b55673ae7e563d68d000fbb4cd94586caf081e9398a65c87b09ce85514"
+      "sha256": "8194bbed562b68c9e8cd316cbac85b4e1f709824c206248826f068a1952252bb"
     },
     {
       "class": "engine-mirror",
@@ -127,7 +127,7 @@
     {
       "class": "engine-mirror",
       "path": ".agents/plugins/nika/skills/nika-operating/SKILL.md",
-      "sha256": "79d1882096a207816bf2390c67bed36bfbd8be7ba4a11ea84147182739ce8f8d"
+      "sha256": "8de2481805aa2b7555e4afcfc83532ae37e48b48eb611c93ccebfac7e0247fa4"
     },
     {
       "class": "engine-mirror",
@@ -218,7 +218,7 @@
     {
       "class": "engine-mirror",
       "path": ".agents/plugins/nika/plugin.json",
-      "sha256": "46e00c2be10e38eb08121706c6763e85f5a92860bb038c402020c316d9b1fd9d"
+      "sha256": "95b59c42ce56d0c0f747cfa47c4438f25a212134ba4174c6850704fc9d37b029"
     },
     {
       "class": "engine-mirror",
@@ -238,7 +238,7 @@
     {
       "class": "engine-mirror",
       "path": ".agents/plugins/nika/skills/nika-authoring/references/language.md",
-      "sha256": "8979455b383cfab12740839f686b1377060fea86f157a68019aab96559570f2d"
+      "sha256": "50a1452c5941179e0b02d866e0197d0dfdb5af5997071754171f1c39862cb3b7"
     },
     {
       "class": "engine-mirror",
@@ -253,7 +253,7 @@
     {
       "class": "engine-mirror",
       "path": ".agents/plugins/nika/skills/nika-authoring/references/validation-and-execution.md",
-      "sha256": "ab212b3d2a385cf6704153285b5cb87c7c67ba749520960b46f287f8981d880d"
+      "sha256": "c365741165dbd70242ec7aad27482baddbad393ca4de21766799efa562bdeffb"
     },
     {
       "class": "engine-mirror",
@@ -803,7 +803,7 @@
     {
       "class": "engine-mirror",
       "path": ".agents/plugins/nika/scripts/author-stop-gate.py",
-      "sha256": "e713dc69a2d5fd23353af5c81333aed5170175b69eb888bcafddd830eaebde85"
+      "sha256": "f0bcc5ffd62bb06fc4f8e6e4821a3f57363ad9d4fc5d9a3c3756a431834ff196"
     },
     {
       "class": "engine-mirror",
@@ -813,7 +813,7 @@
     {
       "class": "engine-mirror",
       "path": ".agents/plugins/nika/scripts/nika-card.py",
-      "sha256": "cba14b3ada83adbf27b2a8a91cbf019ee9533427ce17ea24ba47e261c938a521"
+      "sha256": "c30058004301c376daed079be27ff41f86b4faa2b3ec30a56bf661eb98893b81"
     },
     {
       "class": "engine-mirror",
@@ -848,7 +848,7 @@
     {
       "class": "engine-mirror",
       "path": ".agents/plugins/nika/scripts/nika-verdict.py",
-      "sha256": "ffd41cb44b7377991c90a9bbef06e8f6ad4bdf3e824368f635abbd44ac3af277"
+      "sha256": "9c76395d2970514cad60d64b96540f687be19d5597b514368a17b04e5b04b71f"
     },
     {
       "class": "engine-mirror",
@@ -888,7 +888,7 @@
     {
       "class": "engine-mirror",
       "path": ".agents/plugins/nika/scripts/tests/author-stop-gate.test.sh",
-      "sha256": "79dcacee4e1ab5fa29ac8cc8431da542c3b4fc10cb2679fc95e7a2349f97ddce"
+      "sha256": "557638b274566fe4c90ab3d26fbcc25ef631efce28a06bed799ad6bacddd0aef"
     },
     {
       "class": "engine-mirror",
@@ -918,7 +918,7 @@
     {
       "class": "engine-mirror",
       "path": ".agents/plugins/nika/scripts/tests/nika-card.test.sh",
-      "sha256": "fc9ddb289e73b0d5af51fa36a4682f3d536d064dd6acb430c36a11bed9a90374"
+      "sha256": "ead53d23c81f5415e9d1762e4b57d9f52db3c2a9827f477d5b73f45c990d7e18"
     },
     {
       "class": "engine-mirror",
@@ -953,7 +953,7 @@
     {
       "class": "engine-mirror",
       "path": ".agents/plugins/nika/scripts/tests/nika-verdict.test.sh",
-      "sha256": "31e2e623de1e70c954b40e9f543dcf29604b2ef1e75521beb805b4316923b7ee"
+      "sha256": "2cb8521e2c95813c8d1a2df9ceaf29616b0aec7b95e07fdaba77add29828a759"
     },
     {
       "class": "engine-mirror",
@@ -988,7 +988,7 @@
     {
       "class": "engine-mirror",
       "path": ".agents/plugins/nika/skills/nika-authoring/references/capabilities.md",
-      "sha256": "5d95351bd005d75bcf2a3d7ce7282d4f23a986d8588bd83cdac14c1431c38273"
+      "sha256": "b8d691a30d2e86364763444df80888decc720814bbba61c388b9775e140da128"
     },
     {
       "class": "engine-mirror",
@@ -998,12 +998,12 @@
     {
       "class": "engine-mirror",
       "path": ".agents/plugins/nika/skills/nika-authoring/references/job-anatomy.md",
-      "sha256": "c73b31136a697106ccce93f587b157f73381bcec571cf97ac3e8f1eb91961ee0"
+      "sha256": "893854d63d7c7ef97fea7805a5960cbcb7cbababf77e4b7d86a6b8197036a454"
     },
     {
       "class": "engine-mirror",
       "path": ".agents/plugins/nika/skills/nika-authoring/references/routing.md",
-      "sha256": "941f8e07e0caf0aa3d479f77f4641f5c0be6777aaed1d24b87f0d7feb0553f1b"
+      "sha256": "9d0f3deb8faf9d8e99b1b4b78d30b41cc1eb8e5617e1d851f10961e3135e3a07"
     },
     {
       "class": "engine-mirror",
@@ -1013,7 +1013,7 @@
     {
       "class": "engine-mirror",
       "path": ".agents/plugins/nika/skills/nika-running/SKILL.md",
-      "sha256": "34f04031327e03c76d4ea492cdd924cb3e881cf965c88ad23babf05dc43dbfd6"
+      "sha256": "ea2bd289b8c2ba4c1a9913c79c06a33bea20cc2fc918c1bd424ef896d6eb21b3"
     },
     {
       "class": "engine-mirror",
@@ -1072,5 +1072,5 @@
     }
   ],
   "engine_scope": ".agents/plugins/nika/",
-  "engine_ref": "v0.127.0"
+  "engine_ref": "v0.128.0"
 }
