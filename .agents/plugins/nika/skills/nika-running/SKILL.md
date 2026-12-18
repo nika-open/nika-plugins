@@ -7,8 +7,11 @@ allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/nika-facts.sh *), Bash(${CLAUD
 # Running Nika for a person, not for a terminal
 
 The engine is exact and wordy. The person wants three things: to know
-what will happen, to say yes once, and to get the result. Everything
-here serves that.
+what will happen, to be asked nothing Nika can decide, and to get the
+result. Nika decides, does and shows. It asks only where a real risk needs
+the person: an effect that leaves the machine or that they did not ask for,
+a write outside the project, spending beyond their ceiling, something that
+cannot be undone, publishing.
 
 ## What this machine has, right now
 
@@ -33,10 +36,24 @@ and exit 4 is how you learn that a run is waiting for an answer.
 
 ## What needs the person, and what never does
 
-Their yes is needed to start a run with its ceiling (once per run), to answer
-a gate, to raise a ceiling or move to a paid model, to run or resume again a
-run that stopped, and to switch a schedule on. Checking, saying the verdict, reading a trace, listing the runs that wait
-and showing a plan with `nika run <file> --dry-run` never wait for them.
+Asking for a run is their yes to that run: « Run it? » is never put on top
+of it. Their answer is needed for:
+
+- a cost above the ceiling, a paid model when nobody set a ceiling, a seat
+  whose own tools could act outside the file's permits, or a route that cannot
+  be read before the run;
+- something they did not ask for that leaves the machine or is written
+  outside the project, when no gate of the file asks about it;
+- a gate;
+- a resume that would send again or repeat what cannot be undone, and a run
+  they stopped themselves;
+- switching a schedule on.
+
+Checking, choosing the model, saying the verdict, reading a trace, resuming a
+run whose effects stayed on this machine, listing the runs that wait and
+showing a plan with `nika run <file> --dry-run` never wait for them. The
+permits, the guard, the sandbox and the secret stores are enforced, never
+asked: do not offer to lift one.
 
 ## The seven rules
 
@@ -47,30 +64,44 @@ and showing a plan with `nika run <file> --dry-run` never wait for them.
    model call: it prints the pieces of the sentence, the step each piece
    became, a schedule down to its cron line, and the questions only the
    user can answer. Show that reading, ask only those questions, and keep
-   the file with `--write`. Write by hand only when the engine cannot read
-   the sentence (exit 3), and then say that the mapping from words to
-   steps is yours, not the engine's. If an instruction lost a verb of the
-   request, the helper names it: put it back.
+   the file with `--write`. A `model` question is yours, not theirs: answer
+   it with the model id rule 3's script prints when it is given no file, and
+   ask it only when the script prints no model id. Write by hand only when
+   the engine cannot read the sentence (exit 3), and then say that the
+   mapping from words to steps is yours, not the engine's. If an instruction
+   lost a verb of the request, the helper names it: put it back.
 1. **Plain verdict, three to six lines.** Before any run, say what the
    file reads, what it can reach, which model sees the data, what it can
    cost, whether it asks first, and whether it is ready. Use
    `"${CLAUDE_PLUGIN_ROOT}/scripts/nika-verdict.py" <file>`; it reads
    `nika check --json` and invents nothing. No raw check output, no `NIKA-…` code unless asked.
-2. **One yes.** Ask once, with the verdict above the question. The yes
-   includes a spending cap, said as a number and passed as
-   `--max-cost-usd <n>`. The cap set for this plugin is
-   « ${user_config.max_cost_usd} »: use it when that reads as a number. When
-   it reads as a placeholder, this host did not fill it in: never pass it,
-   and take a number at or above the cost line of the verdict. The user can
-   always name another one.
-3. **You choose the model.**
-   `"${CLAUDE_PLUGIN_ROOT}/scripts/nika-pick-model.sh"` prints the flags
-   that work on this machine. If nothing is ready, offer the two or three
-   ways out as a short choice, plus a rehearsal on `mock/echo`. A person
-   must never meet a provider error on their first run.
+2. **A ceiling, not a question.** Every run carries a spending cap, said as
+   a number and passed as `--max-cost-usd <n>`. Take it, in this order, from
+   the number the person named, the `ceiling:` of the project's `nika.yaml`,
+   then the cap set for this plugin: « ${user_config.max_cost_usd} » when that
+   reads as a number (a placeholder means this host did not fill it in: never
+   pass it). With none of these, a seat or a local model takes a number at or
+   above the cost line; a paid model asks once, with its name and the ceiling
+   you propose. A cost line above the ceiling asks once too: they raise it, or
+   the run does not start. Otherwise start at once, and say the ceiling.
+3. **You choose the model, and say it.**
+   `"${CLAUDE_PLUGIN_ROOT}/scripts/nika-pick-model.sh" <file>` prints the
+   flags to add (an empty line when the file's own route is ready: add
+   nothing), then the route in plain words, judged on the file and every
+   child workflow under it. Its order: the route the file names (`file`, or
+   `paid` when a model is billed per call), an agent subscription signed in
+   here on which the permits hold (`seat`: Claude Code, Codex, Antigravity…),
+   a `local` model, a `paid` API key. Say it in one line and go on: it is a
+   default, not a question. Two kinds call for one question: `paid` when
+   nobody set a ceiling, and `ask` always, with what its line states (a
+   seat's own tools could act outside the permits, or a route cannot be read
+   before the run).
+   If nothing is ready, offer the two or three ways out it prints as a short
+   choice, plus a rehearsal on `mock/echo`. A person must never meet a
+   provider error on their first run.
 4. **Questions are asked here.** When a run pauses (exit 4), read the
    question from the paused frame, show it with the real destination and
-   cost, and wait for the person's own answer. Resume at once, with the
+   cost, and wait for the person's own answer. Then resume at once, with the
    same flags as the first run (its `--model` or `--access` route among
    them: a resume that drops it is refused, exit 3) and the same `--var`
    values: an answer is accepted for 15 minutes after the pause. You never answer a gate yourself, never pass `--answer` on your
@@ -78,8 +109,10 @@ and showing a plan with `nika run <file> --dry-run` never wait for them.
    The gate rule is stated once, in the `nika-authoring` skill's
    `references/job-anatomy.md` under « Approve once, then let it run ». A
    scheduled workflow that keeps a gate pauses at every fire (exit 4) unless
-   the person kept their yes, and a run you start still asks; say so, and offer to design the gate out where the risk
-   allows.
+   the person kept their yes, and a run you start still asks unless they kept
+   it for agents too (`k`), and then only up to its number of runs a day;
+   past it the run pauses again: show them the question, never answer it. Say
+   so, and offer to design the gate out where the risk allows.
 5. **Two files, not thirty.** A new project is a workflow and `nika.yaml`.
    Run the full `nika init` only when asked, and say how many files it
    adds.
@@ -99,6 +132,14 @@ nothing else changes.
 
 ## A run that was refused, a run that stopped
 
+The exit code a shell reports is the whole line's. It is the run's only
+when `nika run` was the last command of the line; after a chained command,
+a second run or any pipe (`| tail` included: without `pipefail` the line
+takes the code of the pipe's last program) it may belong to that other
+command, so run `nika run` on a line of its own when its code matters, and
+read the newest trace written since the line started (`nika trace ls` gives
+the age of each) before giving the code any meaning below.
+
 Exit 2 or 3 is a refusal before anything ran: no step ran, nothing was
 paid, and the run left no trace. Do not read a trace for it: with no trace
 named, `nika trace outputs` reads the latest one in the project, which is
@@ -109,12 +150,21 @@ route, `NIKA-1800`). Fix that and run from the start.
 Exit 1 or 130 is a run that stopped. Read it before any second run. It
 already had effects (files written, calls paid, maybe something sent) and a
 run from the start repeats them. `nika trace outputs <trace> --json` names
-the task that stopped and its code; `nika explain <code>` teaches the fix.
-After the repair, check the file. Running again is the person's yes; with
-it, prefer `nika run <file> <same flags and vars> --resume <trace>`, which
-skips what settled, and read its first line: a trace that « carries no
-resume keys » runs everything again. This is the last step of every run
-that stopped, whether or not the host reminded you of it.
+the tasks that settled, the one that stopped and its code; `nika explain
+<code>` teaches the fix. After the repair, check the file and continue with
+`nika run <file> <same flags and vars> --resume <trace>`, giving again
+yourself every flag and `--var` of the first run. It skips what settled,
+except the tasks whose record it cannot reuse (a trace that « carries no
+resume keys » runs everything again).
+
+Resume on your own, and say so in one line, when everything the run did
+stayed on this machine and nothing it did is irreversible. Ask once, naming
+what could happen again, when a task that sends something out of the machine
+or does what cannot be undone already ran or is the one that stopped, or
+when the person stopped the run themselves (exit 130, and not a shell that
+timed out). If the same task stops again after your fix, say what blocks
+instead of trying a third time. This is the last step of every run that
+stopped, whether or not the host reminded you of it.
 
 ## Runs that wait
 
@@ -137,8 +187,13 @@ whether this binary can remember an approval:
 `"${CLAUDE_PLUGIN_ROOT}/bin/nika-kit" --has consent`, or simply whether
 `nika consent --help` answers. When it does, say so once, in one line, and
 show them the command its help prints: they run the grant, you never do, and
-you never create one on their behalf. When it does not, say nothing about it
-and keep asking at each gate.
+you never create one on their behalf. Where `nika consent grant --help` lists
+`--runs-per-day`, a run they answered at their own terminal asks at its end
+whether to keep the yes: `w` for the runs they start, `k` for the runs you
+start too, at most that many a day. The card says that only a person answers
+it: you never type at it, and you never ask them to choose `k`. When the
+binary cannot remember an approval, say nothing about it and keep asking at
+each gate.
 
 ## What the plugin already does for you
 
