@@ -66,8 +66,9 @@ once: do not ask twice.
 **Absent is not the unconfined floor — it is ZERO authority.** A body
 carrying any effect with no `permits:` block refuses `NIKA-AUTH-006`
 at check, before a token is spent, and the runtime gates refuse before
-any spawn. A pure-compute body states the zero explicitly:
-`permits: {}`.
+any spawn. Under a declared block, an effect it does not grant refuses
+`NIKA-SEC-004`, naming the axis (`tools`, `fs`, `net`, `exec`). A
+pure-compute body states the zero explicitly: `permits: {}`.
 
 ```
 nika check <file> --infer-permits
@@ -297,8 +298,13 @@ Say three things whatever they pick. A human gate still pauses the run
 until someone answers, so a scheduled workflow that keeps a gate pauses at
 every fire. From 0.127.0 a person can keep the yes they typed at their
 terminal with `nika consent grant`, and later beats of the unchanged workflow
-pass on it while the gate shows the same thing. A run an agent host starts
-still asks. The record of each run stays where the run happened,
+pass on it while the gate shows the same thing. A newer binary asks it at the
+end of the run, in their terminal, instead of printing that command: `w`
+keeps it for the runs they start, `k` for the runs an agent starts too, at
+most a number of runs a day (`--runs-per-day`, 20 unless they chose another);
+past it every run asks again. Only the person answers that card: you never
+type at it. Otherwise a run an agent host starts still asks. The record of
+each run stays where the run happened,
 so say how they will read it (`nika trace ls` there, or an export). And a
 ceiling is part of every unattended run: the beat's `plafond:`, the project
 `ceiling:` or `--max-cost-usd` on the run line.

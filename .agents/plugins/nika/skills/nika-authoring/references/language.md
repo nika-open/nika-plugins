@@ -27,10 +27,14 @@ repair, because that classification is yours.
 
 **`permits:` is the boundary, and ABSENT MEANS ZERO AUTHORITY:** any
 effect under no block refuses `NIKA-AUTH-006` at check, before a token
-is spent. A pure-compute body states the zero explicitly as
-`permits: {}`. `nika check --infer-permits <file>` prints the tightest
-block — paste it in, and from then on the boundary is default-deny: a
-new host, path or tool must be added consciously, in a reviewable diff.
+is spent. Once a block is declared, an effect it does not grant refuses
+`NIKA-SEC-004`, and the finding names the axis and the grant to add
+(`[NIKA-SEC-004 · tools] … fix: add "nika:write" to permits.tools`;
+the same for `fs`, `net` and `exec`). A pure-compute body states the
+zero explicitly as `permits: {}`. `nika check --infer-permits <file>`
+prints the tightest block — paste it in, and from then on the boundary
+is default-deny: a new host, path or tool must be added consciously, in
+a reviewable diff.
 A permit bound is always a literal, never an interpolation
 (`NIKA-AUTH-007`), and `*.example.com` is refused — a subdomain
 wildcard hands the boundary to the zone operator; name exact hosts
@@ -62,6 +66,29 @@ wildcard hands the boundary to the zone operator; name exact hosts
   That asymmetry is deliberate and it is not guessable, so do not
   reason from one to the other.
 
+**What a write grant names.** Its spelling says it:
+
+| `fs.write` entry | Names | Before an `exec:` command starts |
+|---|---|---|
+| `out` | the path `out`: a file, or a folder that already exists | nothing is made |
+| `out/`, `out/.` | the folder `out` | the folder is made under the run root if it is missing |
+| `a/b/..` | the folder `a` | the folder is made under the run root if it is missing |
+| `out/**`, `out/*.json` | the folder `out` and what matches in it | the folder is made under the run root if it is missing |
+
+A bare `out` that holds another grant (`out` beside `out/report.json`) names
+a folder too. Grant `out/` when a command writes into a folder: the folder
+then exists on a fresh clone, on Linux as on macOS, and a plain `mkdir out`
+stops at "File exists", so drop that `mkdir` or use `mkdir -p`. Nothing is
+made through a symbolic link: under a linked parent (`build` linked to a
+cache, granted as `build/out/**`) the engine makes nothing, so make the
+folder in the cache before the run. The folder of a write grant stays where it is: a command empties
+it, it does not remove or replace it. A tool that must create its own folder
+(one that refuses a folder that already exists, or removes and remakes it)
+needs the folder that holds it granted instead: `build/` for `build/out`,
+`./` at the run root. `nika check` hints `folder-grant/001` at a literal
+`mkdir` on a bare grant, and `folder-grant/002` at a `mkdir` without `-p` on
+a folder the engine makes.
+
 A spawned child inherits NOTHING from the engine: its environment is
 composed from a cleared slate — the runner floor ∪ the names declared
 in `permits: { env: [NAME] }` ∪ the task's own `env:` map. A variable
@@ -87,12 +114,13 @@ and a `default:`.
 | `with:` | the DATA edge — bind another task's output, body reads `${{ with.alias }}` |
 | `after:` | the CONTROL edge — `success` · `failure` · `skipped` · `terminal` · `unwind` |
 | `when:` | a CEL boolean gate · closed callables: `size()` · `has()` · `.size()` · `.contains()` · `.startsWith()` · `.endsWith()` |
-| `for_each:` | fan out over a collection · a BLOCK, never a scalar — `items:` carries the collection and is required, `max_parallel:` caps concurrency (1 = sequential), `fail_fast:` aborts on the first error (default true), and all three live INSIDE the block · a bare `for_each: <expr>` refuses `NIKA-PARSE-019`, and `max_parallel:`/`fail_fast:` at task level are retired spellings · `items:` reads a prior task through `with:` like every other reference · the body reads the current element as `${{ item }}` and its position as `${{ index }}` (loop-scoped locals, NOT a fourth value authority · `item.field` reaches into an object element) · the task's `.output` is the ARRAY of per-iteration outputs, in input order |
-| `retry:` | `max_attempts` · `backoff_ms` · `backoff_strategy` · `backoff_max_ms` · `jitter` · `on_codes` — transient failures only; a wrong prompt never heals by retry |
+| `for_each:` | fan out over a collection · a BLOCK, never a scalar — `items:` carries the collection and is required, `max_parallel:` caps concurrency (absent = unbounded · 1 = sequential), `max_items:` refuses a longer collection, `min_interval:` spaces the starts, `deadline:` bounds the whole fan, `fail_fast:` aborts on the first error (default true), and all of them live INSIDE the block · a bare `for_each: <expr>` refuses `NIKA-PARSE-019`, and `max_parallel:`/`fail_fast:` at task level are retired spellings · `items:` reads a prior task through `with:` like every other reference · the body reads the current element as `${{ item }}` and its position as `${{ index }}` (loop-scoped locals, NOT a fourth value authority · `item.field` reaches into an object element) · the task's `.output` is the ARRAY of per-iteration outputs, in input order |
+| `retry:` | `max_attempts` · `backoff_ms` · `backoff_strategy` (`fixed` · `linear` · `exponential`, the default; any other value is `NIKA-PARSE-011`) · `backoff_max_ms` · `jitter` · `on_codes` — transient failures only; a wrong prompt never heals by retry |
 | `on_error:` | exactly ONE action — `recover:` · `skip:` (preserves the original error at `tasks.X.error`) — with an optional `on_codes:` filter · the default (no `on_error:`) IS failure, and there is no keyword for saying so (`fail_workflow:` is dead · a YAML comment says it) |
+| `group:` | fan-in membership · each member names the group (`group: sources`), and one consumer folds them all with `with: { all: "${{ group.sources }}" }` (below) |
 | `extract:` | named jq bindings → `${{ tasks.X.<name> }}` |
 | `returns:` | the task's output contract — exclusive with a verb-level `schema:` (`NIKA-TYPE-003`) |
-| `timeout:` | a quoted Go duration |
+| `timeout:` | a quoted Go duration · on a `for_each` task it bounds each item; the fan's own `for_each.deadline:` bounds the whole fan and `for_each.min_interval:` spaces the starts of its items (a polite crawl: `"1s"`) |
 | `lift:` | the ONE authored door, a list · each entry opens exactly one named law with a non-empty `because:` (check-visible · receipt-recorded) · `{law: taint, from: <binding>, because: "…"}` raises ONE binding through the permit-parameterization taint — never a permit bypass, the value is still matched against the declared boundary · `{law: data-as-code, because: "…"}` declares a `nika:fetch` payload code-bearing but never loaded — lifts that sink law ONLY, never the net boundary (`from:` is forbidden here) · a lift that would not have fired refuses `NIKA-AUTH-011` · `declassify:` and `inert:` are dead spellings of the same door |
 
 One shape a table cannot carry, because its whole defect is nesting:
@@ -119,6 +147,188 @@ Checked and RUN against the shipped binary before it was written here ·
 `clean` · `compiled` · `paid_ready` · zero hints · prints `alpha at 0`
 then `beta at 1`. An example that only checks is half an example.
 
+A fan over an EARLIER TASK's output reads it through `with:` (the binding
+is the edge; `items:` is evaluated once, before any item exists, from what
+crossed the boundary · a direct `tasks.X` in `items:` refuses
+`NIKA-VAR-021` and `nika check --fix` hoists it):
+
+```yaml
+nika: fan-over-a-task
+permits: { tools: ["nika:jq"] }
+tasks:
+  listed:
+    invoke: { tool: "nika:jq", args: { input: [1, 2, 3], expression: "." } }
+  doubled:
+    with:
+      rows: ${{ tasks.listed.output }}
+    for_each:
+      items: ${{ with.rows }}
+      max_items: 50
+    invoke: { tool: "nika:jq", args: { input: "${{ item }}", expression: ". * 2" } }
+```
+
+Run on 0.128.0, `doubled` settles as `[2, 4, 6]`.
+
+### A fan that paces and bounds itself
+
+`max_parallel:` absent means unbounded: four items that each slept one
+second finished together, in one second (measured on 0.128.0). Cap it
+for any fan that reaches a host. `max_items:` refuses a longer
+collection and never truncates it: a literal list over the cap is
+`NIKA-PARSE-019` at check, a computed one fails the task `NIKA-VAR-006`
+before its first item. `min_interval:` is the least time between two
+starts (a polite crawl: `"1s"`). `deadline:` bounds the whole fan: when
+it passes no item starts, and the task fails `NIKA-TIMEOUT-001`, never
+retried (measured: a `"1s"` deadline over items that sleep two seconds
+failed at 1.0 s, with a `retry:` on the task and no retry). The task's
+own `timeout:` still bounds each item.
+
+```yaml
+nika: paced-fan
+const:
+  pages: ["a", "b", "c"]
+permits: { tools: ["nika:jq"] }
+tasks:
+  each:
+    for_each:
+      items: ${{ const.pages }}
+      max_parallel: 2         # absent = unbounded
+      max_items: 50           # a longer list fails, never truncated
+      min_interval: "200ms"   # least time between two starts
+      deadline: "2m"          # the whole fan
+    invoke: { tool: "nika:jq", args: { input: "${{ item }}", expression: "ascii_upcase" } }
+outputs:
+  each: ${{ tasks.each.output }}
+```
+
+Checked clean with zero hints and run on 0.128.0: `["A", "B", "C"]`.
+
+### Members of a group, folded once
+
+Each member says `group: <name>`; one consumer binds
+`${{ group.<name> }}` in its `with:` and receives one object per member:
+`{ id, status, output, error, duration_ms }`.
+
+```yaml
+nika: group-fold
+permits: { tools: ["nika:jq"] }
+tasks:
+  north:
+    group: sources
+    invoke: { tool: "nika:jq", args: { input: 3, expression: "." } }
+  south:
+    group: sources
+    invoke: { tool: "nika:jq", args: { input: 4, expression: "." } }
+  total:
+    with: { all: "${{ group.sources }}" }
+    invoke: { tool: "nika:jq", args: { input: "${{ with.all }}", expression: "map(.output) | add" } }
+outputs:
+  total: ${{ tasks.total.output }}
+```
+
+Run on 0.128.0, `total` is `7`.
+
+### An `exec` that names the exits that succeed
+
+`ok_exit:` lists 1 to 16 codes (0 to 255) that settle as success, in
+every capture mode; any other exit fails `NIKA-EXEC-001`. Absent, only
+`0` succeeds, except under `capture: structured`, where every exit does.
+The child opens only the paths `permits.fs` grants: without the `read`
+grant below the check stays clean and the run is refused
+`NIKA-SEC-001` (measured).
+
+```yaml
+nika: ok-exit
+permits:
+  exec: ["diff"]
+  fs:
+    read: ["./a.txt", "./b.txt"]   # the child opens only what is granted
+tasks:
+  compare:
+    exec:
+      command: ["diff", "-q", "./a.txt", "./b.txt"]
+      capture: structured          # { stdout, stderr, exit_code }
+      ok_exit: [0, 1]              # 1 = the files differ, still a success
+outputs:
+  differ: ${{ tasks.compare.output.exit_code }}
+```
+
+Run on 0.128.0: two files that differ give `differ: 1` and exit 0, two
+equal files `differ: 0`, and a missing file makes `diff` exit 2, which
+fails the task `NIKA-EXEC-001`.
+
+### Where a link leads, hop by hop
+
+`nika:fetch` with `redirects: { follow?, max? }` (`max` 0 to 20) adds
+`hops` to its output, one `{ url, status_code, location, content_type,
+elapsed_ms }` per answer, the final one last, beside `status_code`,
+`url` and `body`. `follow: false` stops at the first answer (list its
+status in `response.accept` to read a 3xx). Every hop
+is judged by `permits.net.http`: a redirect to another host needs that
+host too, or the run refuses it `NIKA-SEC-004 · … reached by a redirect
+from …`. Check cannot see that hop: it stays clean without the second
+host, and with it raises a `NIKA-DRIFT-001` hint that calls the entry
+unused. Keep the entry. The `retry:` here shows `backoff_strategy`.
+
+```yaml
+nika: where-it-leads
+permits:
+  tools: ["nika:fetch", "nika:jq"]
+  net:
+    http: ["www.rust-lang.org", "rust-lang.org"]   # every hop's host
+tasks:
+  page:
+    retry: { max_attempts: 3, backoff_ms: 500, backoff_strategy: linear }
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "https://www.rust-lang.org/", mode: metadata, redirects: { max: 3 } }
+  route:
+    with: { page: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:jq"
+      args: { input: "${{ with.page }}", expression: "[.hops[] | {url, status_code}]" }
+outputs:
+  route: ${{ tasks.route.output }}
+```
+
+Run on 0.128.0, `route` is a 301 from `https://www.rust-lang.org/`, then
+a 200 from `https://rust-lang.org/`.
+
+### A rule table: one test case per row
+
+`nika test <file> --case <name> --var <key>=<value> --update` pins the
+outputs in `<file>.<name>.golden.json` and the inputs in
+`<file>.<name>.case.json`, where `<file>` keeps its suffix
+(`tier.nika.big.case.json`). After that, `nika test tier.nika --case big`
+is the whole command, and `nika test tier.nika` runs every case of the
+folder (`2 cases · 2 held`). A `--var` that changes a pinned input is
+refused without `--update`. The case file may add `expect`: output paths
+and the values they must hold, judged on every run of the case (exit 1
+when one fails).
+
+```yaml
+nika: tier
+inputs:
+  amount: { type: integer }
+permits: { tools: ["nika:jq"] }
+tasks:
+  tier:
+    with: { amount: "${{ inputs.amount }}" }
+    invoke:
+      tool: "nika:jq"
+      args: { input: "${{ with.amount }}", expression: "if . >= 1000 then \"review\" else \"auto\" end" }
+outputs:
+  tier: ${{ tasks.tier.output }}
+```
+
+```json
+{ "nika_case": 1, "inputs": { "amount": 5000 }, "expect": { "tier": "review" } }
+```
+
+Played on 0.128.0: two cases pinned (`amount=5000` gives `review`,
+`amount=20` gives `auto`) and both held; an `expect` of `auto` on the
+first failed with exit 1.
+
 ## The four verbs (exactly one per task)
 
 - `infer:` — an LLM call (`prompt`, `schema?` for typed output,
@@ -127,6 +337,7 @@ then `beta at 1`. An example that only checks is half an example.
   one token per element, run via execve, so an interpolated value can
   never break out) · no implicit shell: pipes, redirects and globs go
   in `shell:` explicitly · `capture: stdout|stderr|combined|structured`
+  · `ok_exit: [0, 1]` names the exit codes that succeed (above)
   · **last resort**: run the [native-first guidance](native-and-artifacts.md)
 - `invoke:` — a tagged union carrying EXACTLY ONE of `tool:` or
   `workflow:`, plus `args:`. `tool:` reaches a builtin or an MCP tool
@@ -159,3 +370,19 @@ when tools are offered. With `nika:done` granted, expect budget exhaustion;
 `mock/echo` remains the ordinary tool-call rehearsal. Model overrides leave
 other task effects and per-task model pins unchanged: a fetch still reaches
 its host.
+
+## Common mistakes
+
+Each was met on 0.128.0 with `nika check` and, where it shows only at run,
+a run with no model. The language rule carries the same card, line for
+line (a test keeps the two equal). Code → fix:
+
+- `NIKA-SEC-006` (into a task's arguments) or `NIKA-SEC-007` (into `outputs:`) on reading a secret-bearing task's record (`tasks.send.output`, `.status`) → keep that record out of every value: test it in a `when:` only, or order the next task with `after: { send: success }`; never widen the secret's `egress:` to read a status.
+- `NIKA-SEC-014` on a task that binds a confirm gate's answer without testing it → every task that binds the answer tests it: `when: ${{ with.go == true }}`.
+- `NIKA-BUILTIN-FETCH-001` « documentation host … is not dialed » on `example.com`, `example.org` or `*.invalid` (RFC 2606/6761; check warns with a `documentation-host` hint) → a real host in any file that runs; keep those names for files that are never run.
+- `NIKA-SEC-004 · … reached by a redirect from …` at run, after a clean check → add the redirect's host to `permits.net.http`; check's `NIKA-DRIFT-001` hint calls that entry unused, keep it.
+- `NIKA-VAR-021` on a `tasks.` reference inside a task body (`args:`, `for_each.items:`) → bind it in `with:` and read `${{ with.alias }}`; `nika check --fix` hoists it.
+- `NIKA-AUTH-006` → the file has no `permits:` block: add one (`nika check --infer-permits` prints it). `NIKA-SEC-004 · tools|fs|net|exec` → the block exists and misses that grant: add the one thing the finding names.
+- `NIKA-PARSE-*` → the check stopped at the parse and shows nothing else yet: fix it and check again, the other findings appear only once the file parses.
+- `NIKA-PARSE-005` on `net.http:` or `fs.read:` under `permits:` → the keys nest: `net: { http: ["host"] }`, `fs: { read: ["./path"] }`.
+- `NIKA-SEC-001` « … was denied » at run, after a clean check, on an `exec:` whose program opens a file → grant that file in `permits.fs.read` (measured on macOS).

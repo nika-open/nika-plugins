@@ -56,7 +56,11 @@ in the published specification. Names come from `nika catalog --tools`,
 | `nika:fetch` `mode: raw` | the exact bytes matter (hash them before parsing) | `config-drift-sentinel` |
 | `nika:fetch` `mode: links`, `text`, `selector` with `selector:` | the links of a page, plain text, one CSS-selected region | stdlib extract modes |
 | `nika:fetch` `traverse: { max_pages, respect_robots }` | a bounded same-origin crawl (1 to 25 pages, robots honored) returning page digests | stdlib §`nika:fetch` |
+| `for_each: { min_interval: "1s", deadline: "2m" }` | a polite crawl one request a second, and a batch that gives up in time | spec 03 §for_each |
+| `exec:` with `ok_exit: [0, 1]` | keep a command's streams and still stop on an exit it does not allow (`capture: structured` included) | spec 02 §exec |
 | `nika:fetch` `response: { accept: [200, 404] }` | a status is an answer, not a failure (a health probe) | stdlib §`nika:fetch` |
+| `nika:fetch` `redirects: { follow?, max? }` | where a link leads, hop by hop: each answer's URL (query kept), status, `Location`, type and time in `hops`; `follow: false` stops at the first answer; a loop and a chain past `max` fail apart, their hops in `error.details.redirects` | stdlib §`nika:fetch` |
+| `nika:fetch` `response: { accept: [...], headers: true }` | what an answer says in its headers (a `Link` to a linkset, a canonical address, a cache policy): `headers` as `[{name, value}]` on the final answer and on each hop with `redirects:`, names lowercase, repeats kept apart, `set-cookie` and other credentials `[redacted]`, bounded; `links` parses the `Link` headers (RFC 8288: `href` resolved, `rel` list, `type`, `title`), so `rel="linkset"` or `rel="next"` is a field read | stdlib §`nika:fetch` |
 | `nika:fetch` `method:`, `headers:`, `body:`, `form:`, `multipart:` | an API call, a form post, a file upload (a send: propose it) | stdlib §`nika:fetch` |
 | `nika:read`, `nika:glob`, `nika:grep` | local files, a folder of them, a search across them | `image-fx-batch` |
 | `exec:` with `permits.exec: [<program>]` | a program has no builtin twin (git, a test runner) | `standup-digest` |
@@ -131,7 +135,7 @@ in the published specification. Names come from `nika catalog --tools`,
 | `outputs:` with `value`, `type`, `description` | the run hands back typed results | `09-returns-typed-door` |
 | `.nika/traces/` and `nika trace outputs`, `nika trace peek` | read what a past run produced | [validation](validation-and-execution.md) |
 
-There is no memory builtin in 0.125.0: memory is a file the workflow
+There is no memory builtin in 0.128.0: memory is a file the workflow
 reads and writes, inside its declared `fs` boundary.
 
 ## Composition
@@ -158,15 +162,17 @@ reaches what they do not: a database, a mailbox, a ticket tracker, a
 service's own API.
 
 - **The shelf.** The binary carries a shelf of the MCP servers it knows, each
-  with its package, the key variable it needs and its pricing class. 0.125.0
-  prints no list of it: the server's own documentation gives its
-  launch command. A package or a key variable named there is not a way to
+  with its package or remote, the key variable it needs and its pricing
+  class. 0.128.0 prints it with `nika catalog --mcp`; 0.125.0 printed no
+  list of it, and there the server's own documentation gives its launch
+  command. A package or a key variable named there is not a way to
   start the server by itself: « The sandbox and the key » below says what
   can start and how a key reaches it.
 - **Hubs.** One kind of server is a hub: one server and one key, behind which
-  sit many providers. `firecrawl` is on the 0.125.0 shelf (package
-  `firecrawl-mcp`, key `FIRECRAWL_API_KEY`, freemium): web search, scrape,
-  crawl and its data-provider discovery. No builtin runs a web search, and
+  sit many providers; `nika catalog --mcp` lists them first. `firecrawl` is
+  on the 0.128.0 shelf as a search server (package `firecrawl-mcp`, key
+  `FIRECRAWL_API_KEY`, freemium): web search, scrape, crawl and its
+  data-provider discovery. No builtin runs a web search, and
   `traverse` crawls 25 pages at most; a hub reaches further, on its own
   account.
 - **The call.** A task calls a tool as `invoke: { tool: "mcp:<server>/<tool>",
@@ -222,4 +228,5 @@ service's own API.
 | `nika trace verify`, `nika trace evidence` | prove what a run did, or export its dossier | [validation](validation-and-execution.md) |
 | `nika sign`, `nika key`, `nika run --require-signature` | bind a file to its author, seal runs | [validation](validation-and-execution.md) |
 | `nika test` with `<file>.golden.json` | pin the typed outputs of a hermetic workflow | `18-bounded-batch` |
+| `nika test --case <name>` with `<file>.<name>.case.json` (`inputs` · `expect` · `samples`) | a rule table: each case keeps its inputs and the facts that must hold; `nika test <file>` runs every case | `nika test --help` |
 | `run: { entropy: { seeded: <n> }, clock: virtual }` | two runs must produce the same journal | spec 01 §run |
