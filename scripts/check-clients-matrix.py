@@ -95,14 +95,24 @@ CLAIM_PATTERNS = {
 }
 
 
+def hook_count(path: pathlib.Path) -> int:
+    """The hook entries a client's hooks file registers, summed over its events."""
+    doc = json.loads(path.read_text())
+    return sum(len(v) for v in doc.get("hooks", {}).values())
+
+
 def derived_counts() -> dict:
-    hooks_doc = json.loads((BUNDLE / "hooks/claude-hooks.json").read_text())
+    # A skill named after a command is that command, shipped as a skill for the
+    # clients that load skills only (Codex, Antigravity): the prose counts it
+    # among the commands, never twice.
+    commands = {p.stem for p in BUNDLE.glob("commands/*.md")}
     return {
-        "skills": len(list(BUNDLE.glob("skills/*/SKILL.md"))),
+        "skills": sum(1 for p in BUNDLE.glob("skills/*/SKILL.md")
+                      if p.parent.name not in commands),
         "subagents": len(list(BUNDLE.glob("agents/*.md"))),
         "commands": len(list(BUNDLE.glob("commands/*.md"))),
         "rules": len(list(BUNDLE.glob("rules/*.mdc"))),
-        "hooks": sum(len(v) for v in hooks_doc.get("hooks", {}).values()),
+        "hooks": hook_count(BUNDLE / "hooks/claude-hooks.json"),
     }
 
 
@@ -259,6 +269,13 @@ def check_registry_manifest(findings):
             "positional argument, mcp)")
 
 
+# A client manifest that ships its own hooks file claims that file's hooks.
+OWN_HOOKS = {
+    ".agents/plugins/nika/.codex-plugin/plugin.json":
+        ".agents/plugins/nika/.codex-plugin/hooks.json",
+}
+
+
 def check_counts(findings):
     derived = derived_counts()
     for rel in COUNT_SCAN:
@@ -267,13 +284,17 @@ def check_counts(findings):
             findings.append(f"count scan: {rel} missing")
             continue
         text = path.read_text(encoding="utf-8")
+        expected = dict(derived)
+        own = OWN_HOOKS.get(rel)
+        if own and (ROOT / own).is_file():
+            expected["hooks"] = hook_count(ROOT / own)
         for kind, pat in CLAIM_PATTERNS.items():
             for m in pat.finditer(text):
                 claimed = int(m.group(1))
-                if claimed != derived[kind]:
+                if claimed != expected[kind]:
                     findings.append(
                         f"{rel}: claims {claimed} {kind}, the bundle derives "
-                        f"{derived[kind]} — heal the prose or the bundle")
+                        f"{expected[kind]} — heal the prose or the bundle")
     return derived
 
 
