@@ -119,6 +119,13 @@ Measured on 0.127.0, each with the shape that avoids it:
   collection »), and its output reads `null`. A task that reads it binds it
   with `with:` and runs `when: ${{ with.<list> != null }}`; the check's
   `skipped-read` hint names the reads that need it.
+- **An output beside its task's error is not « whichever there is ».** A
+  task that binds both `tasks.x.output` and `tasks.x.error` runs only when
+  `x` was skipped: it is cancelled when `x` succeeds, and refused
+  (`NIKA-DAG-006`) when `x` cannot skip. To read the answer or the error,
+  give `x` a `group:` and bind `${{ group.<name> }}`: one record per member
+  with its `status`, `output` and `error`. Under `on_error: { skip: true }`
+  the run goes on, and the record keeps the error.
 
 ## Downloading images and other binary files
 
@@ -232,6 +239,11 @@ while it fails, and the gate that clears each one:
 
 - `after: { <assert>: success }` stops the writer before it writes, and
   `after: { <assert>: terminal }` keeps its file from a red run;
+- a `nika:write` marked `keep_on_failure: true` keeps its file from a red
+  run wherever it sits, before the assert included, while the file holds the
+  bytes that write left: mark the files that explain a refusal (the rejects,
+  the report) on paths no other task writes, never the outputs the refusal
+  withholds, and never a file in the state folder;
 - a writer that records the failure (it reads `tasks.<assert>.error`, or a
   task that does) is offered `after: { <assert>: failure }` only: a passing
   assert cancels it, so `success` would leave it nothing to run on.
